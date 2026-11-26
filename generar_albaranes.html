@@ -594,7 +594,11 @@ function recalcularTotales() {
 }
 
 function escaparHtml(str) {
-    return String(str).replace(/&/g, "&").replace(/"/g, """).replace(/</g, "<").replace(/>/g, ">");
+    return String(str)
+        .replace(/\u0026/g, '\u0026amp;')
+        .replace(/\u0022/g, '\u0026quot;')
+        .replace(/\u003C/g, '\u0026lt;')
+        .replace(/\u003E/g, '\u0026gt;');
 }
 
 function cargarEjemplo() {
