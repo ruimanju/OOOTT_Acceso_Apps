@@ -469,12 +469,42 @@ Aplica obligatoriamente estas reglas de normalización de la Oficina Técnica de
 8. Verifica que la suma de "cantidad" coincide con la tirada total indicada en la nota.`;
 
 function copiarPrompt() {
-    navigator.clipboard.writeText(PROMPT_COPILOT).then(() => {
-        const msg = document.getElementById('msg-prompt');
+    const msg = document.getElementById('msg-prompt');
+
+    const mostrarOk = () => {
         msg.className = 'alerta ok';
-        msg.textContent = 'Prompt copiado al portapapeles. Pégalo en Copilot Chat junto con el PDF.';
+        msg.textContent = '✅ Prompt copiado. Pégalo en Copilot Chat junto con el PDF.';
         setTimeout(() => { msg.style.display = 'none'; }, 4000);
-    });
+    };
+
+    const copiaClasica = () => {
+        const temp = document.createElement('textarea');
+        temp.value = PROMPT_COPILOT;
+        temp.style.position = 'fixed';
+        temp.style.left = '-9999px';
+        document.body.appendChild(temp);
+        temp.focus();
+        temp.select();
+        try {
+            const ok = document.execCommand('copy');
+            if (ok) {
+                mostrarOk();
+            } else {
+                throw new Error('execCommand devolvió false');
+            }
+        } catch (err) {
+            msg.className = 'alerta err';
+            msg.textContent = '⚠️ El navegador bloqueó el portapapeles. Ábrelo desde "Reglas de normalización" o usa Ctrl+C.';
+        } finally {
+            document.body.removeChild(temp);
+        }
+    };
+
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(PROMPT_COPILOT).then(mostrarOk).catch(copiaClasica);
+    } else {
+        copiaClasica();
+    }
 }
 
 function procesarEntrada() {
