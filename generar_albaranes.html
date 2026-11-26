@@ -277,6 +277,15 @@
         td input[type="number"] {
             text-align: right;
             font-weight: 600;
+            padding: 6px 6px;
+            min-width: 72px;
+            -moz-appearance: textfield;
+        }
+
+        td input[type="number"]::-webkit-outer-spin-button,
+        td input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
         }
 
         /* --- Resumen y Pie --- */
@@ -416,12 +425,12 @@
                 <table id="tabla-reparto">
                     <thead>
                         <tr>
-                            <th style="width: 70px;">Cant.</th>
+                            <th style="width: 88px;">Cant.</th>
                             <th style="width: 20%;">Organismo (CAIN)</th>
                             <th style="width: 22%;">Sección</th>
                             <th style="width: 16%;">Contacto (opcional)</th>
                             <th style="width: 22%;">Dirección</th>
-                            <th style="width: 14%;">Observaciones</th>
+                            <th style="width: 12%;">Observaciones</th>
                             <th style="width: 36px;"></th>
                         </tr>
                     </thead>
