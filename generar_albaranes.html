@@ -177,6 +177,17 @@
             border-color: #94a3b8;
         }
 
+        .btn-clear {
+            background-color: #ffffff;
+            color: #c5221f;
+            border: 1px solid #f5c2c7;
+        }
+
+        .btn-clear:hover {
+            background-color: #fce8e6;
+            border-color: #dc3545;
+        }
+
         .btn-lanzar {
             background-color: #198754;
             font-size: 0.95rem;
@@ -215,6 +226,7 @@
             display: flex;
             align-items: center;
             gap: 10px;
+            flex-wrap: wrap;
         }
 
         .hr-control label {
@@ -379,8 +391,8 @@
                 <h2><span class="paso-num">1</span> Extraer datos del PDF con IA</h2>
                 <p>Copia las instrucciones preconfiguradas, ábrelas en <strong>Copilot Chat</strong> y adjunta el PDF de la Nota de Reparto de Editorial:</p>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <button class="btn" onclick="copiarPrompt()">Copiar Prompt</button>
-                    <a href="https://m365copilot.com" target="_blank" class="btn btn-outline">Abrir Copilot Chat</a>
+                    <button type="button" class="btn" onclick="copiarPrompt()">Copiar Prompt</button>
+                    <a href="https://copilot.cloud.microsoft/chat?fromcode=m365copilot&auth=2&redirfrom=mcmToCcm" target="_blank" rel="noopener noreferrer" class="btn btn-outline">Abrir Copilot Chat</a>
                 </div>
                 <div id="msg-prompt" class="alerta"></div>
 
@@ -403,8 +415,11 @@
                 <h2><span class="paso-num">2</span> Pegar respuesta de Copilot o tabla Excel</h2>
                 <textarea id="input-raw" placeholder="Pega aquí el bloque JSON generado por Copilot Chat (o copia y pega filas desde Excel con columnas: Cantidad | Organismo | Sección | Contacto | Dirección | Observaciones)..."></textarea>
                 <div style="margin-top: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                    <button class="btn" onclick="procesarEntrada()">Cargar en tabla de revisión</button>
-                    <button class="btn btn-outline" onclick="cargarEjemplo()">Cargar ejemplo (HR 2026-2886)</button>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" class="btn" onclick="procesarEntrada()">Cargar en tabla de revisión</button>
+                        <button type="button" class="btn btn-clear" onclick="borrarTodo()">Borrar todo</button>
+                    </div>
+                    <button type="button" class="btn btn-outline" onclick="cargarEjemplo()">Cargar ejemplo (HR 2026-2886)</button>
                 </div>
                 <div id="msg-parse" class="alerta"></div>
             </div>
@@ -417,7 +432,7 @@
                 <div class="hr-control">
                     <label for="hr-global">Hoja de Ruta:</label>
                     <input type="text" id="hr-global" class="input-hr" placeholder="2026-XXXX">
-                    <button class="btn btn-outline" onclick="agregarFilaVacia()">+ Añadir línea</button>
+                    <button type="button" class="btn btn-outline" onclick="agregarFilaVacia()">+ Añadir línea</button>
                 </div>
             </div>
 
@@ -441,9 +456,9 @@
 
             <div class="resumen-bar">
                 <div class="total-info">
-                    Albaranes a generar: <strong id="total-albaranes">0</strong>  ·  Total ejemplares: <strong id="total-ejemplares">0</strong>
+                    Albaranes a generar: <strong id="total-albaranes">0</strong>  ·  Total ejemplares: <strong id="total-ejemplares">0</strong>
                 </div>
-                <button class="btn btn-lanzar" onclick="lanzarACain()">Crear lote de albaranes en CAIN</button>
+                <button type="button" class="btn btn-lanzar" onclick="lanzarACain()">Crear lote de albaranes en CAIN</button>
             </div>
         </div>
     </main>
@@ -458,23 +473,27 @@ const PROMPT_COPILOT = `Analiza el PDF adjunto de la Nota de Reparto de ejemplar
       "id_organismo": "00000",
       "organismo": "Nombre exacto organismo",
       "seccion": "Nombre exacto sección o vacío",
-      "contacto": "Nombre contacto o vacío",
-      "direccion": "Dirección completa",
+      "contacto": "Solo nombre y apellidos",
+      "direccion": "Dirección postal limpia",
       "observaciones": "Observaciones o vacío"
     }
   ]
 }
 
+Reglas estrictas de formato para "contacto" y "direccion":
+- En "contacto": pon ÚNICAMENTE el nombre (y apellidos) de la persona, sin tratamientos ("D.", "Dr.", "Excmo.", etc.), sin teléfonos, extensiones ni paréntesis. Si no hay persona de contacto, déjalo vacío "".
+- En "direccion": pon ÚNICAMENTE la dirección postal (vía, número, piso/puerta si forma parte de la finca, código postal y localidad/provincia). Si en el PDF aparece un despacho concreto (ej. "Despacho 260") u otras indicaciones de entrega/ubicación interna o aviso previo, muévelos a "observaciones" sin duplicarlos en "direccion".
+
 Aplica obligatoriamente estas reglas de normalización de la Oficina Técnica del BOE:
 1. "a este Departamento" (o Servicio de Publicaciones BOE): id_organismo="00000", organismo="BOE", seccion="Departamento Editorial BOE - Área Editorial", contacto="", direccion="Avenida Manoteras, 54. 28050 Madrid", observaciones="".
 2. "Depósito Legal" (aunque diga entregar en Logística): id_organismo="00012", organismo="Comunidad de Madrid", seccion="Oficina de Depósito Legal - Biblioteca Regional de Madrid Joaquín Leguina", contacto="", direccion="Calle Ramírez de Prado, 3. 28045 Madrid", observaciones="".
-3. "Alejandra Rodríguez" / "Subdirección General de Publicaciones, Documentación y Archivo" (Ministerio de la Presidencia): id_organismo="00027", organismo="Ministerio de la Presidencia, Justicia y Relaciones con las Cortes - P", seccion="Subdirección General de Publicaciones, Documentación y Archivo.", contacto="Alejandra Rodríguez", direccion="Edificio Servicios. Nave Tubular, 1er piso, despacho 282 - C/ Pintor el Greco, 3. 28071 Madrid", observaciones="Ministerio Presidencia previo correo a alejandra.rodriguez@mpr.es".
+3. "Alejandra Rodríguez" / "Subdirección General de Publicaciones, Documentación y Archivo" (Ministerio de la Presidencia): id_organismo="00027", organismo="Ministerio de la Presidencia, Justicia y Relaciones con las Cortes - P", seccion="Subdirección General de Publicaciones, Documentación y Archivo.", contacto="Alejandra Rodríguez", direccion="C/ Pintor el Greco, 3. 28071 Madrid", observaciones="Edificio Servicios. Nave Tubular, 1er piso, despacho 282. Ministerio Presidencia previo correo a alejandra.rodriguez@mpr.es".
 4. "Sección de Biblioteca y Archivo": id_organismo="00000", organismo="BOE", seccion="Departamento de Documentación y Difusión Jurídica - Sección de Archivo y Biblioteca", contacto="", direccion="Avenida Manoteras, 54. 28050 Madrid", observaciones="".
 5. "Almacén de Logística": id_organismo="00000", organismo="BOE", seccion="Almacén de Publicaciones de la Imprenta Nacional", contacto="", direccion="Avenida Manoteras, 54. 28050 Madrid", observaciones="".
 6. "Librería del BOE": id_organismo="00000", organismo="BOE", seccion="Departamento Editorial BOE - Sección de Venta y Distribución (Librería del BOE)", contacto="", direccion="Calle Trafalgar, 27-29. 28071 MADRID", observaciones="".
 7. Para autores o destinatarios externos:
-   - Si pertenecen claramente a una Universidad o institución pública española, pon el nombre de la Universidad en "organismo" (ej. "Universidad de Salamanca"), la facultad/departamento en "seccion", el nombre del autor en "contacto" (con su teléfono si aparece) y la dirección postal en "direccion".
-   - Si son particulares, despachos privados o empresas, pon id_organismo="00192", organismo="Autores y otros destinatarios", seccion="", contacto="Nombre y teléfono", direccion="Dirección postal".
+   - Si pertenecen claramente a una Universidad o institución pública española, pon el nombre de la Universidad en "organismo" (ej. "Universidad de Salamanca"), la facultad/departamento en "seccion", únicamente el nombre del autor en "contacto" y la dirección postal limpia en "direccion" (pasando despachos o notas a "observaciones").
+   - Si son particulares, despachos privados o empresas, pon id_organismo="00192", organismo="Autores y otros destinatarios", seccion="", contacto="Solo nombre y apellidos", direccion="Dirección postal limpia".
 8. Verifica que la suma de "cantidad" coincide con la tirada total indicada en la nota.`;
 
 function copiarPrompt() {
@@ -514,6 +533,23 @@ function copiarPrompt() {
     } else {
         copiaClasica();
     }
+}
+
+function borrarTodo() {
+    document.getElementById('input-raw').value = '';
+    document.getElementById('hr-global').value = '';
+    document.getElementById('tbody-reparto').innerHTML = '';
+    recalcularTotales();
+
+    const msgParse = document.getElementById('msg-parse');
+    msgParse.className = 'alerta';
+    msgParse.textContent = '';
+    msgParse.style.display = 'none';
+
+    const msgPrompt = document.getElementById('msg-prompt');
+    msgPrompt.className = 'alerta';
+    msgPrompt.textContent = '';
+    msgPrompt.style.display = 'none';
 }
 
 function procesarEntrada() {
@@ -581,7 +617,7 @@ function agregarFila(item = {}) {
         <td><input type="text" class="con" value="${escaparHtml(item.contacto || '')}" placeholder="Sin contacto"></td>
         <td><input type="text" class="dir" value="${escaparHtml(item.direccion || '')}" placeholder="Dirección..."></td>
         <td><input type="text" class="obs" value="${escaparHtml(item.observaciones || '')}" placeholder=""></td>
-        <td style="text-align:center;"><button class="btn-delete" onclick="this.closest('tr').remove(); recalcularTotales();" title="Eliminar línea">✕</button></td>
+        <td style="text-align:center;"><button type="button" class="btn-delete" onclick="this.closest('tr').remove(); recalcularTotales();" title="Eliminar línea">✕</button></td>
     `;
     tbody.appendChild(tr);
 }
@@ -614,12 +650,12 @@ function cargarEjemplo() {
     const ejemplo = {
         hr: "2026-2886",
         albaranes: [
-            { cantidad: 2, id_organismo: "00518", organismo: "Universidad de Salamanca", seccion: "Facultad de Derecho", contacto: "Ricardo Rivero Ortega. tlf.:923 29 44 00", direccion: "Campus Miguel de Unamuno - Plaza de Bolonia s/n 37006 Salamanca", observaciones: "" },
+            { cantidad: 2, id_organismo: "00518", organismo: "Universidad de Salamanca", seccion: "Facultad de Derecho", contacto: "Ricardo Rivero Ortega", direccion: "Campus Miguel de Unamuno - Plaza de Bolonia s/n 37006 Salamanca", observaciones: "Despacho 260" },
             { cantidad: 2, id_organismo: "00192", organismo: "Autores y otros destinatarios", seccion: "", contacto: "Santiago Muñoz Machado", direccion: "Calle Princesa, 29 - 2º izda. 28008 Madrid", observaciones: "" },
-            { cantidad: 25, id_organismo: "00192", organismo: "Autores y otros destinatarios", seccion: "", contacto: "D. Xavier Forcadell Esteller. tlf.: 648685160", direccion: "Calle Sardenya, 447 - Planta cuarta - Puerta tercera. 08025 Barcelona", observaciones: "" },
+            { cantidad: 25, id_organismo: "00192", organismo: "Autores y otros destinatarios", seccion: "", contacto: "Xavier Forcadell Esteller", direccion: "Calle Sardenya, 447 - Planta cuarta - Puerta tercera. 08025 Barcelona", observaciones: "" },
             { cantidad: 2, id_organismo: "00000", organismo: "BOE", seccion: "Departamento Editorial BOE - Área Editorial", contacto: "", direccion: "Avenida Manoteras, 54. 28050 Madrid", observaciones: "" },
             { cantidad: 4, id_organismo: "00012", organismo: "Comunidad de Madrid", seccion: "Oficina de Depósito Legal - Biblioteca Regional de Madrid Joaquín Leguina", contacto: "", direccion: "Calle Ramírez de Prado, 3. 28045 Madrid", observaciones: "" },
-            { cantidad: 1, id_organismo: "00027", organismo: "Ministerio de la Presidencia, Justicia y Relaciones con las Cortes - P", seccion: "Subdirección General de Publicaciones, Documentación y Archivo.", contacto: "Alejandra Rodríguez", direccion: "Edificio Servicios. Nave Tubular, 1er piso, despacho 282 - C/ Pintor el Greco, 3. 28071 Madrid", observaciones: "Ministerio Presidencia previo correo a alejandra.rodriguez@mpr.es" },
+            { cantidad: 1, id_organismo: "00027", organismo: "Ministerio de la Presidencia, Justicia y Relaciones con las Cortes - P", seccion: "Subdirección General de Publicaciones, Documentación y Archivo.", contacto: "Alejandra Rodríguez", direccion: "C/ Pintor el Greco, 3. 28071 Madrid", observaciones: "Edificio Servicios. Nave Tubular, 1er piso, despacho 282. Ministerio Presidencia previo correo a alejandra.rodriguez@mpr.es" },
             { cantidad: 2, id_organismo: "00000", organismo: "BOE", seccion: "Departamento de Documentación y Difusión Jurídica - Sección de Archivo y Biblioteca", contacto: "", direccion: "Avenida Manoteras, 54. 28050 Madrid", observaciones: "" },
             { cantidad: 30, id_organismo: "00000", organismo: "BOE", seccion: "Almacén de Publicaciones de la Imprenta Nacional", contacto: "", direccion: "Avenida Manoteras, 54. 28050 Madrid", observaciones: "" },
             { cantidad: 32, id_organismo: "00000", organismo: "BOE", seccion: "Departamento Editorial BOE - Sección de Venta y Distribución (Librería del BOE)", contacto: "", direccion: "Calle Trafalgar, 27-29. 28071 MADRID", observaciones: "" }
